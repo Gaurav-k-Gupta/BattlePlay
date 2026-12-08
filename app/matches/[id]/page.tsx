@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { MatchRegister } from "@/components/match-register";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth";
+import { getDisplayPrizePool, parsePlacementPrizes } from "@/lib/match-prizes";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
 
@@ -30,6 +31,17 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
       where: { userId: user!.id, type: "WINNINGS", relatedMatchId: match.id, status: "SUCCESS" },
     });
   }
+
+  const placementMap = parsePlacementPrizes(match.placementPrizes);
+  const heroPrizeLabel = placementMap ? "Prize Pool" : "Winner Prize";
+  const heroPrizeValue = placementMap
+    ? getDisplayPrizePool({
+        prizePool: Number(match.prizePool),
+        winnerPrize: Number(match.winnerPrize),
+        runnerUpPrize: Number(match.runnerUpPrize),
+        placementPrizes: match.placementPrizes,
+      })
+    : Number(match.winnerPrize);
 
   return (
     <main className="mx-auto w-full max-w-5xl space-y-8 px-4 py-8 sm:px-6 lg:px-10">
@@ -64,19 +76,19 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             <div className="rounded-2xl bg-black/20 p-4 border border-white/5 backdrop-blur">
               <p className="text-[10px] font-bold uppercase tracking-widest text-muted">Schedule</p>
               <p className="mt-1 text-lg font-bold text-white">
-                {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(match.matchTime)}
+                {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(match.matchTime)}
               </p>
             </div>
             <div className="rounded-2xl bg-black/20 p-4 border border-white/5 backdrop-blur">
               <p className="text-[10px] font-bold uppercase tracking-widest text-muted">Entry Fee</p>
               <p className="mt-1 text-lg font-bold text-white">
-                {match.paymentType === "FREE" ? "Free" : `₹${match.entryFee.toFixed(0)} × ${sizes[match.gameType]} pl`}
+                {match.paymentType === "FREE" ? "Free" : `${match.entryFee.toFixed(0)} Tokens × ${sizes[match.gameType]} pl`}
               </p>
             </div>
             <div className="rounded-2xl bg-black/20 p-4 border border-violet-500/30 bg-violet-900/10 backdrop-blur">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-violet-300">Winner Prize</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-violet-300">{heroPrizeLabel}</p>
               <p className="mt-1 text-lg font-bold text-green-400 shadow-green-500/50 drop-shadow-md">
-                ₹{match.winnerPrize.toFixed(0)}
+                {heroPrizeValue.toFixed(0)} Tokens
               </p>
             </div>
           </div>
@@ -112,9 +124,9 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
                 )}
                 {winningsTx && (
                   <div className="rounded-xl bg-green-900/40 p-4 border border-green-500/30">
-                    <p className="text-[10px] font-bold uppercase tracking-widest text-green-300">Amount Won</p>
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-green-300">Tokens Won</p>
                     <p className="mt-1 font-display text-3xl font-black text-green-400 tracking-tight shadow-green-500/50 drop-shadow-md">
-                      ₹{winningsTx.amount.toFixed(0)}
+                      {winningsTx.amount.toFixed(0)} Tokens
                     </p>
                   </div>
                 )}
@@ -179,16 +191,29 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
               <p className="mt-6 text-sm text-muted/80 italic">{match.description}</p>
             )}
             
-            <div className="mt-8 grid gap-4 sm:grid-cols-2">
-               <div className="rounded-xl bg-white/5 p-4">
-                 <p className="text-xs font-bold text-muted uppercase tracking-wider">Per Finish Bonus</p>
-                 <p className="mt-1 text-xl font-bold text-white">₹{match.prizePerFinish.toFixed(0)}</p>
-               </div>
-               <div className="rounded-xl bg-white/5 p-4">
-                 <p className="text-xs font-bold text-muted uppercase tracking-wider">Runner-up Prize</p>
-                 <p className="mt-1 text-xl font-bold text-white">₹{match.runnerUpPrize.toFixed(0)}</p>
-               </div>
-            </div>
+            {placementMap ? (
+              <div className="mt-8 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {Object.entries(placementMap)
+                  .sort(([a], [b]) => Number(a) - Number(b))
+                  .map(([rank, amount]) => (
+                    <div className="rounded-xl border border-green-500/20 bg-green-900/10 p-3.5 text-center" key={rank}>
+                      <p className="text-xs font-bold uppercase tracking-wider text-muted">Rank #{rank}</p>
+                      <p className="mt-1 text-lg font-black text-green-400">{amount} Tokens</p>
+                    </div>
+                  ))}
+              </div>
+            ) : (
+              <div className="mt-8 grid gap-4 sm:grid-cols-2">
+                <div className="rounded-xl bg-white/5 p-4">
+                  <p className="text-xs font-bold text-muted uppercase tracking-wider">Per Finish Bonus</p>
+                  <p className="mt-1 text-xl font-bold text-white">{match.prizePerFinish.toFixed(0)} Tokens</p>
+                </div>
+                <div className="rounded-xl bg-white/5 p-4">
+                  <p className="text-xs font-bold text-muted uppercase tracking-wider">Runner-up Prize</p>
+                  <p className="mt-1 text-xl font-bold text-white">{match.runnerUpPrize.toFixed(0)} Tokens</p>
+                </div>
+              </div>
+            )}
           </Card>
         </div>
 

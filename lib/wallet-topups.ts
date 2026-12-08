@@ -10,7 +10,7 @@ export type TopUpReconciliation = "SUCCESS" | "PENDING" | "FAILED" | "NOT_FOUND"
 export async function reconcileTranzupiTopUp(orderId: string, userId?: string): Promise<TopUpReconciliation> {
   const transaction = await prisma.transaction.findUnique({
     where: { id: orderId },
-    select: { id: true, userId: true, amount: true, type: true, status: true },
+    select: { id: true, userId: true, amount: true, bonusAmount: true, type: true, status: true },
   });
 
   if (!transaction || transaction.type !== "TOPUP" || (userId && transaction.userId !== userId)) return "NOT_FOUND";
@@ -37,48 +37,71 @@ export async function reconcileTranzupiTopUp(orderId: string, userId?: string): 
     return "FAILED";
   }
 
-  const completed = await prisma.transaction.updateMany({
-    where: { id: transaction.id, status: "PENDING" },
-    data: { status: "SUCCESS", note: `TranzUPI payment${providerOrder.utr ? ` UTR ${providerOrder.utr}` : ""} verified server-side.` },
-  });
-
-  if (completed.count === 1) {
-    // Check if this was their first top-up to grant referral bonuses
-    const user = await prisma.user.findUnique({
-      where: { id: transaction.userId },
-      select: { referredBy: true }
-    });
-    
-    if (user?.referredBy) {
-      const topUpCount = await prisma.transaction.count({
-        where: { userId: transaction.userId, type: "TOPUP", status: "SUCCESS" }
+  const credited = await prisma.$transaction(
+    async (tx) => {
+      const completed = await tx.transaction.updateMany({
+        where: { id: transaction.id, status: "PENDING" },
+        data: {
+          status: "SUCCESS",
+          note: `TranzUPI payment${providerOrder.utr ? ` UTR ${providerOrder.utr}` : ""} verified server-side.`,
+        },
       });
-      
-      if (topUpCount === 1) { // This is their first top-up!
-        await prisma.transaction.createMany({
-          data: [
-            {
-              userId: user.referredBy,
-              type: "REFERRAL_BONUS",
-              amount: 10,
-              status: "SUCCESS",
-              note: "Referral bonus: a user you referred completed their first top-up"
-            },
-            {
-              userId: transaction.userId,
-              type: "REFERRAL_BONUS",
-              amount: 10,
-              status: "SUCCESS",
-              note: "First top-up bonus!"
-            }
-          ]
+
+      if (completed.count !== 1) return false;
+
+      const bonus = transaction.bonusAmount ?? new Prisma.Decimal(0);
+      if (bonus.greaterThan(0)) {
+        await tx.transaction.create({
+          data: {
+            userId: transaction.userId,
+            type: "TOPUP_BONUS",
+            amount: bonus,
+            status: "SUCCESS",
+            note: `Top-up offer bonus for ₹${transaction.amount.toFixed(0)} (+${bonus.toFixed(0)} Tokens)`,
+          },
         });
       }
-    }
-    
-    return "SUCCESS";
-  }
-  
+
+      // Check if this was their first top-up to grant referral bonuses
+      const user = await tx.user.findUnique({
+        where: { id: transaction.userId },
+        select: { referredBy: true },
+      });
+
+      if (user?.referredBy) {
+        const topUpCount = await tx.transaction.count({
+          where: { userId: transaction.userId, type: "TOPUP", status: "SUCCESS" },
+        });
+
+        if (topUpCount === 1) {
+          await tx.transaction.createMany({
+            data: [
+              {
+                userId: user.referredBy,
+                type: "REFERRAL_BONUS",
+                amount: 10,
+                status: "SUCCESS",
+                note: "Referral bonus: a user you referred completed their first top-up",
+              },
+              {
+                userId: transaction.userId,
+                type: "REFERRAL_BONUS",
+                amount: 10,
+                status: "SUCCESS",
+                note: "First top-up bonus!",
+              },
+            ],
+          });
+        }
+      }
+
+      return true;
+    },
+    { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+  );
+
+  if (credited) return "SUCCESS";
+
   const latest = await prisma.transaction.findUnique({ where: { id: transaction.id }, select: { status: true } });
   return latest?.status === "SUCCESS" ? "SUCCESS" : "FAILED";
 }

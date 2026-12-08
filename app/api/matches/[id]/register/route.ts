@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { registrationRateLimit } from "@/lib/ratelimit";
 import { registrationSchema } from "@/lib/validation/matches";
+import { getWalletSummary } from "@/lib/wallet-balance";
 
 const teamSize = { SOLO: 1, DUO: 2, SQUAD: 4 } as const;
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -20,9 +21,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       if (!user.freeFireIGN) throw new Error("IGN_REQUIRED");
       const slots = match.lobbySize / teamSize[match.gameType];
       if (!Number.isInteger(slots) || parsed.data.slotNumber > slots) throw new Error("SLOT_INVALID");
-      const totals = await tx.transaction.groupBy({ by: ["type"], where: { userId: user.id, status: "SUCCESS" }, _sum: { amount: true } });
-      const credits = new Set(["TOPUP", "WINNINGS", "PROMO_BONUS", "REFERRAL_BONUS", "REFUND"]);
-      const balance = totals.reduce((value, total) => credits.has(total.type) ? value.plus(total._sum.amount ?? 0) : value.minus(total._sum.amount ?? 0), new Prisma.Decimal(0));
+      const { balance } = await getWalletSummary(user.id, tx);
       const fee = match.entryFee.mul(teamSize[match.gameType]);
       if (balance.lessThan(fee)) throw new Error("INSUFFICIENT_BALANCE");
       const overlap = await tx.registration.findFirst({ where: { userId: user.id, match: { status: { in: ["UPCOMING", "LIVE"] }, matchTime: { gte: new Date(match.matchTime.getTime() - 30 * 60_000), lte: new Date(match.matchTime.getTime() + 30 * 60_000) } } } });

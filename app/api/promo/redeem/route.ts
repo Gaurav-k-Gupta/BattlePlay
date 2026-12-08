@@ -60,7 +60,7 @@ export async function POST(request: Request) {
       return promo.bonusAmount;
     }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
 
-    return NextResponse.json({ message: `Successfully redeemed ₹${result.toFixed(0)}!` }, { status: 200 });
+    return NextResponse.json({ message: `Successfully redeemed ${result.toFixed(0)} Tokens!` }, { status: 200 });
   } catch (error: any) {
     const msg = error.message;
     if (msg === "INVALID_CODE") return NextResponse.json({ error: "Promo code not found" }, { status: 404 });

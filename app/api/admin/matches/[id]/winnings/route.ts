@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { Prisma } from "@/generated/prisma/client";
+import { calculatePlacementPrize } from "@/lib/match-prizes";
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const user = await getCurrentUser();
@@ -34,16 +35,18 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       for (const reg of match.registrations) {
         if (reg.winningsCredited) continue;
 
-        let prizeAmount = new Prisma.Decimal(0);
-        if (reg.placement === 1) {
-          prizeAmount = prizeAmount.plus(match.winnerPrize);
-        } else if (reg.placement === 2) {
-          prizeAmount = prizeAmount.plus(match.runnerUpPrize);
-        }
-
-        if (reg.finishes > 0) {
-          prizeAmount = prizeAmount.plus(match.prizePerFinish.mul(reg.finishes));
-        }
+        const totalAmount = calculatePlacementPrize(
+          {
+            winnerPrize: Number(match.winnerPrize),
+            runnerUpPrize: Number(match.runnerUpPrize),
+            prizePerFinish: Number(match.prizePerFinish),
+            prizePool: Number(match.prizePool),
+            placementPrizes: match.placementPrizes,
+          },
+          reg.placement,
+          reg.finishes,
+        );
+        const prizeAmount = new Prisma.Decimal(totalAmount).toDecimalPlaces(2);
 
         if (prizeAmount.greaterThan(0)) {
           transactions.push({
@@ -59,7 +62,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
           notifications.push({
             userId: reg.userId,
             title: "Winnings Credited!",
-            message: `Congratulations! You won ₹${prizeAmount.toFixed(0)} for your placement in ${match.title}.`,
+            message: `Congratulations! You won ${prizeAmount.toFixed(0)} Tokens for your placement in ${match.title}.`,
             type: "WINNINGS_CREDITED" as const,
           });
 

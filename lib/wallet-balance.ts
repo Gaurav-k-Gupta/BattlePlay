@@ -2,20 +2,30 @@ import "server-only";
 
 import { cache } from "react";
 
-import { Prisma, type TxType } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
+import {
+  computeWalletSummaryFromTransactions,
+  CREDIT_TX_TYPES,
+  type WalletLedgerEntry,
+  type WalletSummary,
+} from "@/lib/wallet-summary-math";
 
-const credits = new Set<TxType>(["TOPUP", "WINNINGS", "PROMO_BONUS", "REFERRAL_BONUS", "REFUND"]);
+export { computeWalletSummaryFromTransactions, CREDIT_TX_TYPES, type WalletLedgerEntry, type WalletSummary };
 
-export const getWalletBalance = cache(async (userId: string) => {
-  const totals = await prisma.transaction.groupBy({
-    by: ["type"],
+type DbClient = Pick<typeof prisma, "transaction"> | Prisma.TransactionClient;
+
+export async function getWalletSummary(userId: string, db: DbClient = prisma): Promise<WalletSummary> {
+  const transactions = await db.transaction.findMany({
     where: { userId, status: "SUCCESS" },
-    _sum: { amount: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+    select: { type: true, amount: true, relatedMatchId: true },
   });
 
-  return totals.reduce((balance, total) => {
-    const amount = total._sum.amount ?? new Prisma.Decimal(0);
-    return credits.has(total.type) ? balance.plus(amount) : balance.minus(amount);
-  }, new Prisma.Decimal(0));
+  return computeWalletSummaryFromTransactions(transactions);
+}
+
+export const getWalletBalance = cache(async (userId: string) => {
+  const summary = await getWalletSummary(userId, prisma);
+  return summary.balance;
 });

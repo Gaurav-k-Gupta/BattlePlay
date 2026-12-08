@@ -3,12 +3,12 @@ import { prisma } from "@/lib/prisma";
 import { Card } from "@/components/ui/card";
 import Link from "next/link";
 import { WithdrawalForm } from "./withdrawal-form";
-import { getWalletBalance } from "@/lib/wallet-balance";
+import { getWalletSummary } from "@/lib/wallet-balance";
 
 export default async function WithdrawPage() {
   const user = await requirePageUser();
-  const [balance, requests] = await Promise.all([
-    getWalletBalance(user.id),
+  const [{ balance, maxWithdrawable }, requests] = await Promise.all([
+    getWalletSummary(user.id),
     prisma.withdrawalRequest.findMany({
       where: { userId: user.id },
       orderBy: { requestedAt: "desc" },
@@ -26,22 +26,30 @@ export default async function WithdrawPage() {
       <div>
         <p className="text-xs font-bold tracking-[0.2em] text-violet-400">WITHDRAW FUNDS</p>
         <h1 className="mt-2 font-display text-4xl font-black tracking-tight text-white">Request Payout</h1>
-        <p className="mt-2 text-muted">Withdraw your winnings to your UPI account. Minimum withdrawal is ₹50.</p>
+        <p className="mt-2 text-muted">Withdraw your winnings to your UPI account. Minimum withdrawal is 50 Tokens (1 Token = ₹1).</p>
       </div>
 
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="p-6" tone="elevated">
-          <p className="text-xs font-bold tracking-[0.18em] text-muted">AVAILABLE BALANCE</p>
-          <p className="mt-3 font-display text-4xl font-black tracking-tight text-white">₹{balance.toFixed(2)}</p>
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p className="text-xs font-bold tracking-[0.18em] text-muted">AVAILABLE BALANCE</p>
+              <p className="mt-2 font-display text-4xl font-black tracking-tight text-white">{balance.toFixed(2)} Tokens</p>
+            </div>
+            <div className="text-left sm:text-right">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-violet-400">Max Withdrawable</p>
+              <p className="mt-1 font-mono text-lg font-bold text-green-400">{maxWithdrawable.toFixed(2)} Tokens</p>
+            </div>
+          </div>
           <div className="mt-6">
-            <WithdrawalForm maxAmount={balance.toNumber()} />
+            <WithdrawalForm maxAmount={maxWithdrawable.toNumber()} />
           </div>
         </Card>
 
         <Card className="p-6">
           <h2 className="font-display text-2xl font-black text-white mb-4">Past Requests</h2>
           {requests.length === 0 ? (
-            <p className="text-sm text-muted italic">You haven't made any withdrawal requests yet.</p>
+            <p className="text-sm text-muted italic">You haven&apos;t made any withdrawal requests yet.</p>
           ) : (
             <ul className="space-y-4">
               {requests.map(req => (

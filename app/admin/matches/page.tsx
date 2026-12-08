@@ -18,12 +18,14 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
   const currentStatus = (status as MatchStatus) || "UPCOMING";
 
   if (category && Object.keys(labels).includes(category)) {
+    const isHistorical = currentStatus === "COMPLETED" || currentStatus === "CANCELLED";
     const matches = await prisma.match.findMany({
       where: {
         category: category as any,
         status: currentStatus,
       },
-      orderBy: { matchTime: "asc" },
+      orderBy: { matchTime: isHistorical ? "desc" : "asc" },
+      take: 150,
       include: {
         _count: { select: { registrations: true } },
       },
@@ -78,7 +80,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
                   <span>•</span>
                   <span>{match._count.registrations} / {match.lobbySize} players</span>
                   <span>•</span>
-                  <span>{new Intl.DateTimeFormat("en-IN", { dateStyle: "short", timeStyle: "short" }).format(match.matchTime)}</span>
+                  <span>{new Intl.DateTimeFormat("en-IN", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Kolkata" }).format(match.matchTime)}</span>
                 </div>
               </div>
               <div className="flex gap-2">
@@ -93,13 +95,25 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
     );
   }
 
-  // Show Category Grid
-  const matchCounts = await prisma.match.groupBy({
-    by: ["category"],
-    _count: { _all: true }
-  });
+  // Show Category Grid (highlight active UPCOMING/LIVE counts alongside total)
+  const [matchCounts, activeCounts] = await Promise.all([
+    prisma.match.groupBy({
+      by: ["category"],
+      _count: { _all: true },
+    }),
+    prisma.match.groupBy({
+      by: ["category"],
+      where: { status: { in: ["UPCOMING", "LIVE"] } },
+      _count: { _all: true },
+    }),
+  ]);
 
   const counts = matchCounts.reduce((acc, curr) => {
+    acc[curr.category] = curr._count._all;
+    return acc;
+  }, {} as Record<string, number>);
+
+  const activeMap = activeCounts.reduce((acc, curr) => {
     acc[curr.category] = curr._count._all;
     return acc;
   }, {} as Record<string, number>);
@@ -119,6 +133,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {(Object.keys(labels) as Array<keyof typeof labels>).map((key) => {
           const count = counts[key] || 0;
+          const active = activeMap[key] || 0;
           return (
             <Link href={`/admin/matches?category=${key}`} key={key}>
               <Card className="group relative overflow-hidden h-full flex flex-col p-6 transition-all duration-300 hover:-translate-y-2 hover:shadow-[0_8px_30px_rgba(139,92,246,0.15)] hover:border-violet-500/50 bg-canvas border border-white/5">
@@ -129,7 +144,7 @@ export default async function AdminMatchesPage({ searchParams }: { searchParams:
                 </div>
                 
                 <div className="mt-auto flex items-center justify-between border-t border-white/5 pt-4">
-                  <span className="text-sm font-bold text-violet-400">{count} total matches</span>
+                  <span className="text-sm font-bold text-violet-400">{active} active · {count} total</span>
                   <span className="text-ember-400 font-bold group-hover:translate-x-1 transition-transform">&rarr;</span>
                 </div>
               </Card>

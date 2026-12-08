@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { prisma } from "@/lib/prisma";
 import { Card } from "@/components/ui/card";
+import { getDisplayPrizePool, parsePlacementPrizes } from "@/lib/match-prizes";
 
 const labels = {
   FULL_MAP: "Full Map",
@@ -19,6 +20,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
       hour: "numeric",
       minute: "numeric",
       hour12: true,
+      timeZone: "Asia/Kolkata",
     }).format(date);
   };
 
@@ -27,6 +29,7 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
       weekday: "short",
       month: "short",
       day: "numeric",
+      timeZone: "Asia/Kolkata",
     }).format(date);
   };
 
@@ -69,6 +72,15 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
               const totalSlots = match.lobbySize / teamSize;
               const filledSlots = match.registrations.length;
               const isFull = filledSlots >= totalSlots;
+              const hasPlacementBreakdown = Boolean(parsePlacementPrizes(match.placementPrizes));
+              const shownPrize = hasPlacementBreakdown
+                ? getDisplayPrizePool({
+                    prizePool: Number(match.prizePool),
+                    winnerPrize: Number(match.winnerPrize),
+                    runnerUpPrize: Number(match.runnerUpPrize),
+                    placementPrizes: match.placementPrizes,
+                  })
+                : Number(match.winnerPrize);
 
               return (
                 <Link href={`/matches/${match.id}`} key={match.id} className={isFull ? "pointer-events-none opacity-50" : ""}>
@@ -91,13 +103,13 @@ export default async function MatchesPage({ searchParams }: { searchParams: Prom
                       <div>
                         <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Entry Fee</p>
                         <p className="mt-0.5 font-mono text-sm font-bold text-white">
-                          {match.paymentType === "FREE" ? "FREE" : `₹${match.entryFee.toFixed(0)}/pl`}
+                          {match.paymentType === "FREE" ? "FREE" : `${match.entryFee.toFixed(0)} Tokens/pl`}
                         </p>
                       </div>
                       <div>
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted">Prize</p>
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-muted">{hasPlacementBreakdown ? "Prize Pool" : "Winner Prize"}</p>
                         <p className="mt-0.5 font-mono text-sm font-bold text-green-400">
-                          ₹{match.winnerPrize.toFixed(0)}
+                          {shownPrize.toFixed(0)} Tokens
                         </p>
                       </div>
                       <div className="col-span-2">

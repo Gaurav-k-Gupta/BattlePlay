@@ -38,7 +38,7 @@ export function WalletSummary({ initialBalance, isLoggedIn }: { initialBalance: 
       </span>
       <span className="leading-tight">
         <span className="block text-[10px] font-bold uppercase tracking-[0.14em] text-muted">Wallet</span>
-        <span className="block text-sm font-bold text-white">₹{balance}</span>
+        <span className="block text-sm font-bold text-white">{balance} Tokens</span>
       </span>
     </div>
   );

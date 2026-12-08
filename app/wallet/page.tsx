@@ -16,6 +16,7 @@ const transactionStyle = {
 
 const transactionLabel = {
   TOPUP: "Wallet top-up",
+  TOPUP_BONUS: "Top-up bonus",
   MATCH_FEE: "Match entry fee",
   WINNINGS: "Winnings",
   WITHDRAWAL: "Withdrawal",
@@ -24,9 +25,11 @@ const transactionLabel = {
   REFERRAL_BONUS: "Referral bonus",
 } as const;
 
-export default async function WalletPage({ searchParams }: { searchParams: Promise<{ topup?: string }> }) {
+export default async function WalletPage({ searchParams }: { searchParams: Promise<{ topup?: string; amount?: string }> }) {
   const user = await requirePageUser();
-  const { topup } = await searchParams;
+  const { topup, amount } = await searchParams;
+  const parsedAmount = Number(amount);
+  const initialAmount = Number.isInteger(parsedAmount) && parsedAmount >= 10 && parsedAmount <= 10_000 ? parsedAmount : 100;
   const pendingOrders = await prisma.transaction.findMany({
     where: { userId: user.id, type: "TOPUP", status: "PENDING" },
     orderBy: { createdAt: "desc" },
@@ -63,7 +66,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
         <p className="mt-2 text-muted">Every balance change is recorded in your transaction ledger.</p>
       </div>
 
-      {returnStatus === "SUCCESS" ? <p className="rounded-xl border border-violet-500/35 bg-violet-700/15 p-4 text-sm font-semibold text-violet-400">Payment confirmed. Your wallet has been credited.</p> : null}
+      {returnStatus === "SUCCESS" ? <p className="rounded-xl border border-violet-500/35 bg-violet-700/15 p-4 text-sm font-semibold text-violet-400">Payment confirmed. Your tokens (including any offer bonus) have been credited.</p> : null}
       {returnStatus === "PENDING" ? <p className="rounded-xl border border-ember-500/35 bg-ember-700/15 p-4 text-sm font-semibold text-ember-400">Your payment is still being confirmed. It will appear automatically once TranzUPI confirms it.</p> : null}
       {returnStatus === "FAILED" ? <p className="rounded-xl border border-ember-500/35 bg-ember-700/15 p-4 text-sm font-semibold text-ember-400">This payment was not confirmed. No funds were added.</p> : null}
 
@@ -71,13 +74,15 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
         <div className="space-y-5">
           <Card className="overflow-hidden p-6" tone="elevated">
             <p className="text-xs font-bold tracking-[0.18em] text-muted">AVAILABLE BALANCE</p>
-            <p className="mt-3 font-display text-5xl font-black tracking-tight text-white">₹{balance.toFixed(2)}</p>
+            <p className="mt-3 font-display text-5xl font-black tracking-tight text-white">
+              {balance.toFixed(2)} <span className="text-xl font-bold text-violet-400">Tokens</span>
+            </p>
             <p className="mt-3 text-sm leading-6 text-muted mb-6">Only successful credits and debits count toward this amount.</p>
             <Link href="/wallet/withdraw" className="w-full inline-flex justify-center items-center rounded-xl bg-canvas border border-line px-4 py-3 text-sm font-bold text-white transition hover:border-violet-500 hover:bg-violet-700/15">
               Withdraw Funds
             </Link>
           </Card>
-          <WalletTopUp />
+          <WalletTopUp initialAmount={initialAmount} />
           <PromoRedemption />
         </div>
 
@@ -101,7 +106,7 @@ export default async function WalletPage({ searchParams }: { searchParams: Promi
                     <p className="mt-1 truncate text-xs text-muted">{transaction.note ?? new Intl.DateTimeFormat("en-IN", { dateStyle: "medium", timeStyle: "short" }).format(transaction.createdAt)}</p>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-semibold text-white">₹{transaction.amount.toFixed(2)}</p>
+                    <p className="font-semibold text-white">{transaction.amount.toFixed(2)} Tokens</p>
                     <span className={`mt-1 inline-flex rounded-full border px-2 py-1 text-[10px] font-bold tracking-[0.12em] ${transactionStyle[transaction.status]}`}>{transaction.status}</span>
                   </div>
                 </li>

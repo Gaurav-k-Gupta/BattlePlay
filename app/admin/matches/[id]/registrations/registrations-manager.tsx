@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { calculatePlacementPrize } from "@/lib/match-prizes";
 
 export function RegistrationsManager({ match, initialRegistrations }: { match: any, initialRegistrations: any[] }) {
   const router = useRouter();
@@ -43,13 +44,8 @@ export function RegistrationsManager({ match, initialRegistrations }: { match: a
     }
   };
 
-  const calculateProjectedPrize = (placement: number | null, finishes: number = 0) => {
-    let prize = 0;
-    if (placement === 1) prize += match.winnerPrize;
-    if (placement === 2) prize += match.runnerUpPrize;
-    if (finishes > 0 && match.prizePerFinish) prize += (finishes * match.prizePerFinish);
-    return prize;
-  };
+  const calculateProjectedPrize = (placement: number | null, finishes: number = 0) =>
+    calculatePlacementPrize(match, placement, finishes);
 
   return (
     <div className="space-y-6">
@@ -128,7 +124,7 @@ export function RegistrationsManager({ match, initialRegistrations }: { match: a
                   </td>
                   <td className="px-4 py-3 font-mono">
                     {projected > 0 ? (
-                      <span className="text-green-400 font-bold">₹{projected.toFixed(0)}</span>
+                      <span className="text-green-400 font-bold">{projected.toFixed(0)} Tokens</span>
                     ) : (
                       <span className="text-muted">-</span>
                     )}

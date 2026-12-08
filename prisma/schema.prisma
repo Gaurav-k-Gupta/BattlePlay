@@ -41,6 +41,7 @@ model Transaction {
   userId              String
   type                TxType
   amount              Decimal            @db.Decimal(10, 2)
+  bonusAmount         Decimal?           @db.Decimal(10, 2)
   status              TxStatus           @default(PENDING)
   relatedMatch        Match?             @relation(fields: [relatedMatchId], references: [id])
   relatedMatchId      String?
@@ -56,6 +57,7 @@ model Transaction {
 
 enum TxType {
   TOPUP
+  TOPUP_BONUS
   MATCH_FEE
   WINNINGS
   WITHDRAWAL
@@ -84,6 +86,7 @@ model Match {
   prizePerFinish    Decimal     @db.Decimal(10, 2)
   winnerPrize       Decimal     @db.Decimal(10, 2)
   runnerUpPrize     Decimal     @db.Decimal(10, 2)
+  placementPrizes   Json?
   lobbySize         Int
   matchTime         DateTime
   rules             String
@@ -98,6 +101,9 @@ model Match {
 
   registrations Registration[]
   transactions  Transaction[]
+
+  @@index([status, matchTime])
+  @@index([category, status, matchTime])
 }
 
 enum GameType {

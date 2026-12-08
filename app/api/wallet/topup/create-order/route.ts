@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getTopUpOffer } from "@/lib/topup-offers";
 import { createTranzupiOrder } from "@/lib/tranzupi";
 import { normalizeIndianMobile } from "@/lib/validation/profile";
 import { topUpOrderSchema } from "@/lib/validation/wallet";
@@ -29,13 +30,18 @@ export async function POST(request: Request) {
 
   try {
     const amount = new Prisma.Decimal(parsed.data.amount).toDecimalPlaces(2);
+    const offer = getTopUpOffer(parsed.data.amount);
+    const bonusAmount = offer ? new Prisma.Decimal(offer.bonusAmount).toDecimalPlaces(2) : null;
     const transaction = await prisma.transaction.create({
       data: {
         userId: user.id,
         type: "TOPUP",
         amount,
+        bonusAmount,
         status: "PENDING",
-        note: "TranzUPI top-up awaiting provider confirmation.",
+        note: offer
+          ? `TranzUPI top-up (+${offer.bonusAmount} bonus Tokens on confirmation).`
+          : "TranzUPI top-up awaiting provider confirmation.",
       },
       select: { id: true },
     });

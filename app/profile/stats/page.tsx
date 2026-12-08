@@ -20,7 +20,7 @@ export default async function ProfileStatsPage() {
     { label: "Matches played", value: matchesPlayed },
     { label: "First-place finishes", value: firstPlaceFinishes },
     { label: "Win rate", value: `${winRate}%` },
-    { label: "Total winnings", value: `₹${winnings._sum.amount?.toString() ?? "0.00"}` },
+    { label: "Total winnings", value: `${winnings._sum.amount?.toString() ?? "0.00"} Tokens` },
   ];
 
   return (

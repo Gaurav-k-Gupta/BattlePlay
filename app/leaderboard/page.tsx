@@ -93,7 +93,7 @@ export default async function LeaderboardPage() {
                     </td>
                     <td className="px-6 py-4 text-right">
                       <span className={`font-black text-lg ${isTop3 ? 'text-green-400 drop-shadow-md' : 'text-green-500'}`}>
-                        ₹{player.winnings.toFixed(0)}
+                        {player.winnings.toFixed(0)} Tokens
                       </span>
                     </td>
                   </tr>

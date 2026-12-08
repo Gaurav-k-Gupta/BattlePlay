@@ -17,10 +17,10 @@ export function WithdrawalForm({ maxAmount }: { maxAmount: number }) {
 
     const parsedAmount = parseInt(amount, 10);
     if (isNaN(parsedAmount) || parsedAmount < 50) {
-      return setError("Minimum withdrawal is ₹50.");
+      return setError("Minimum withdrawal is 50 Tokens.");
     }
     if (parsedAmount > maxAmount) {
-      return setError("Insufficient wallet balance.");
+      return setError(`Exceeds max withdrawable amount (${maxAmount.toFixed(2)} Tokens).`);
     }
     if (!upiId || upiId.length < 5 || !upiId.includes("@")) {
       return setError("Enter a valid UPI ID (e.g. name@upi).");
@@ -48,7 +48,7 @@ export function WithdrawalForm({ maxAmount }: { maxAmount: number }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-xs font-bold text-muted mb-1 uppercase tracking-wider" htmlFor="amount">Amount (₹)</label>
+        <label className="block text-xs font-bold text-muted mb-1 uppercase tracking-wider" htmlFor="amount">Amount (Tokens)</label>
         <input 
           id="amount" 
           type="number" 
