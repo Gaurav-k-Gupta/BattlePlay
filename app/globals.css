@@ -9,24 +9,33 @@
   --color-ember-500: #ff914d;
   --color-ember-600: #ef6b35;
   --color-ember-700: #c94d22;
-  --color-canvas: #09090f;
-  --color-surface: #12121c;
-  --color-elevated: #1a1a28;
-  --color-line: #2a2939;
-  --color-muted: #a9a8bc;
-  --font-sans: "Inter", "Segoe UI", Arial, sans-serif;
-  --font-display: "Inter", "Segoe UI", Arial, sans-serif;
+  --color-cyan-glow: #49fffd;
+  --color-gold-400: #feb92d;
+  --color-canvas: #070b16;
+  --color-surface: #0f1629;
+  --color-elevated: #171e35;
+  --color-line: #27304d;
+  --color-muted: #a6b0c8;
+  --font-sans: var(--font-bai-jamjuree), "Inter", "Segoe UI", Arial, sans-serif;
+  --font-display: var(--font-bai-jamjuree), "Inter", "Segoe UI", Arial, sans-serif;
   --radius-card: 1rem;
-  --shadow-panel: 0 20px 50px rgb(0 0 0 / 0.28);
+  --shadow-panel: 0 20px 50px rgb(0 0 0 / 0.34);
 }
 
 :root {
   color-scheme: dark;
+  --in-oklab: ;
+}
+
+@supports (background: linear-gradient(in oklab, white, black)) {
+  :root {
+    --in-oklab: in oklab;
+  }
 }
 
 body {
   min-width: 320px;
-  background: var(--color-canvas);
+  background: radial-gradient(circle at top right, rgb(112 77 255 / 0.12), transparent 45%), var(--color-canvas);
   color: #f5f4ff;
   font-family: var(--font-sans);
 }
@@ -39,4 +48,12 @@ body {
 button,
 input {
   font: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
 }

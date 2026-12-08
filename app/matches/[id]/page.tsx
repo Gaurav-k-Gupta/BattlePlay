@@ -1,7 +1,10 @@
+import Image from "next/image";
 import { notFound } from "next/navigation";
+import { TokenCoinIcon } from "@/components/icons";
 import { MatchRegister } from "@/components/match-register";
 import { Card } from "@/components/ui/card";
 import { getCurrentUser } from "@/lib/auth";
+import { MATCH_CATEGORY_MAP } from "@/lib/match-categories";
 import { getDisplayPrizePool, parsePlacementPrizes } from "@/lib/match-prizes";
 import { prisma } from "@/lib/prisma";
 import Link from "next/link";
@@ -52,9 +55,16 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
         BACK TO TOURNAMENTS
       </Link>
 
-      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-900/40 via-canvas to-ember-900/20 border border-white/5 p-8 sm:p-12">
-        <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-violet-600/20 blur-3xl" />
-        <div className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-ember-600/20 blur-3xl" />
+      <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-violet-900/40 via-canvas to-ember-900/20 border border-white/10 p-8 sm:p-12">
+        <Image
+          alt=""
+          className="object-cover opacity-30"
+          fill
+          priority
+          sizes="(max-width: 768px) 100vw, 1024px"
+          src={MATCH_CATEGORY_MAP[match.category].image}
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-canvas via-canvas/75 to-canvas/40" />
         
         <div className="relative z-10">
           <div className="flex flex-wrap items-center gap-3">
@@ -87,8 +97,9 @@ export default async function MatchPage({ params }: { params: Promise<{ id: stri
             </div>
             <div className="rounded-2xl bg-black/20 p-4 border border-violet-500/30 bg-violet-900/10 backdrop-blur">
               <p className="text-[10px] font-bold uppercase tracking-widest text-violet-300">{heroPrizeLabel}</p>
-              <p className="mt-1 text-lg font-bold text-green-400 shadow-green-500/50 drop-shadow-md">
-                {heroPrizeValue.toFixed(0)} Tokens
+              <p className="mt-1 inline-flex items-center gap-1.5 text-lg font-bold text-green-400 shadow-green-500/50 drop-shadow-md">
+                <TokenCoinIcon className="size-5 shrink-0" />
+                <span>{heroPrizeValue.toFixed(0)} Tokens</span>
               </p>
             </div>
           </div>
