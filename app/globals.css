@@ -57,3 +57,126 @@ input {
     scroll-behavior: auto !important;
   }
 }
+
+/* Gamified indeterminate <progress> cyber-ring spinner (Modern Web Guidance) */
+@property --bp-arc-start {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 0deg;
+}
+
+@property --bp-arc-end {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 160deg;
+}
+
+@property --bp-dash-anim {
+  syntax: "*";
+  inherits: false;
+  initial-value: , bp-spinner-dash 2.2s ease-in-out infinite;
+}
+
+progress.bp-spinner:indeterminate::-webkit-progress-bar {
+  display: none;
+  background: none;
+}
+progress.bp-spinner:indeterminate::-webkit-progress-value {
+  display: none;
+  background: none;
+}
+progress.bp-spinner:indeterminate::-moz-progress-bar {
+  display: none;
+  background: none;
+}
+
+progress.bp-spinner:indeterminate {
+  --_from: calc(90deg + var(--bp-arc-start, 0deg));
+  --_to: calc(90deg + var(--bp-arc-end, 160deg));
+  --_bp-size: 84px;
+  --_bp-thickness: 5px;
+  --_bp-duration: 1.15s;
+
+  position: relative;
+  display: block;
+  width: var(--_bp-size);
+  height: var(--_bp-size);
+  border-radius: 50%;
+  appearance: none;
+  background:
+    conic-gradient(
+      from var(--_from),
+      #49fffd 0deg,
+      #704dff calc((var(--_to) - var(--_from)) * 0.65),
+      #ffbe67 calc(var(--_to) - var(--_from)),
+      transparent calc(var(--_to) - var(--_from))
+    )
+    rgb(112 77 255 / 0.14);
+
+  @supports (background-clip: border-area) {
+    background-clip: border-area;
+    border: var(--_bp-thickness) solid transparent;
+    background-origin: border-box;
+  }
+
+  @supports not (background-clip: border-area) {
+    --_clip-boundary: calc(100% - var(--_bp-thickness) * 2);
+    mask-image: radial-gradient(
+      farthest-side,
+      transparent var(--_clip-boundary),
+      black var(--_clip-boundary)
+    );
+    border: 0;
+  }
+
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background: conic-gradient(from var(--_from), Highlight calc(var(--_to) - var(--_from)), Canvas 0);
+  }
+
+  animation:
+    bp-spinner-rotate var(--_bp-duration) linear infinite
+    var(--bp-dash-anim, );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  progress.bp-spinner:indeterminate {
+    --_bp-duration: 6s;
+    --bp-dash-anim: ;
+    --bp-arc-end: 160deg;
+  }
+}
+
+@keyframes bp-spinner-rotate {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@keyframes bp-spinner-dash {
+  from {
+    --bp-arc-start: 0deg;
+    --bp-arc-end: 20deg;
+  }
+  50% {
+    --bp-arc-start: 90deg;
+    --bp-arc-end: 340deg;
+  }
+  to {
+    --bp-arc-start: 360deg;
+    --bp-arc-end: 380deg;
+  }
+}
+
+@keyframes bp-hud-counter-spin {
+  to {
+    rotate: -1turn;
+  }
+}
+
+.bp-hud-ring {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: bp-hud-counter-spin 6s linear infinite;
+  }
+}
+

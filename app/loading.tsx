@@ -1,3 +1,5 @@
+import { GamifiedLoader } from "@/components/gamified-loader";
+
 export default function Loading() {
-  return <main className="mx-auto w-full max-w-5xl px-4 py-10 text-muted sm:px-6 lg:px-10">Loading BattlePlay…</main>;
+  return <GamifiedLoader label="Loading BattlePlay" subtitle="Preparing your esports arena..." />;
 }

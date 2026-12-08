@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 type Slide = {
   id: string;
@@ -50,8 +50,11 @@ const SLIDES: readonly Slide[] = [
 
 export function HomeHeroBanner({ isSignedIn }: { isSignedIn: boolean }) {
   const [active, setActive] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const touchStartX = useRef<number | null>(null);
 
   useEffect(() => {
+    if (paused) return;
     const prefersReduced =
       typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (prefersReduced) return;
@@ -60,7 +63,21 @@ export function HomeHeroBanner({ isSignedIn }: { isSignedIn: boolean }) {
       setActive((prev) => (prev + 1) % SLIDES.length);
     }, 5500);
     return () => window.clearInterval(timer);
-  }, []);
+  }, [paused]);
+
+  const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    touchStartX.current = e.touches[0]?.clientX ?? null;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (touchStartX.current === null) return;
+    const endX = e.changedTouches[0]?.clientX;
+    if (typeof endX !== "number") return;
+    const delta = touchStartX.current - endX;
+    touchStartX.current = null;
+    if (Math.abs(delta) < 40) return;
+    setActive((prev) => (delta > 0 ? (prev + 1) % SLIDES.length : (prev - 1 + SLIDES.length) % SLIDES.length));
+  };
 
   const current = SLIDES[active];
   const ctaHref =
@@ -70,11 +87,15 @@ export function HomeHeroBanner({ isSignedIn }: { isSignedIn: boolean }) {
 
   return (
     <div className="relative overflow-hidden rounded-2xl p-px bg-gradient-to-b from-cyan-glow/70 via-violet-500/40 to-transparent shadow-panel">
-      <div className="relative aspect-[16/10] w-full overflow-hidden rounded-[calc(1rem-1px)] bg-surface sm:aspect-[21/9]">
+      <div
+        className="relative flex min-h-[250px] w-full flex-col justify-between overflow-hidden rounded-[calc(1rem-1px)] bg-surface sm:min-h-[290px] lg:aspect-[21/9] lg:min-h-[300px]"
+        onTouchEnd={handleTouchEnd}
+        onTouchStart={handleTouchStart}
+      >
         {SLIDES.map((slide, index) => (
           <Image
             alt=""
-            className={`object-cover transition-opacity duration-700 ${
+            className={`object-cover object-[68%_22%] transition-opacity duration-700 sm:object-center ${
               index === active ? "opacity-100" : "pointer-events-none opacity-0"
             }`}
             fetchPriority={index === 0 ? "high" : "low"}
@@ -87,47 +108,68 @@ export function HomeHeroBanner({ isSignedIn }: { isSignedIn: boolean }) {
           />
         ))}
 
-        {/* High-contrast gradient scrim for crisp readable overlay text */}
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-canvas via-canvas/85 to-canvas/20" />
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-canvas/90 via-transparent to-black/25" />
+        {/* High-contrast gradient scrim for crisp readable overlay text across mobile and desktop */}
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-canvas via-canvas/75 to-canvas/35 sm:bg-gradient-to-r sm:from-canvas sm:via-canvas/85 sm:to-canvas/20" />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-canvas/85 via-canvas/35 to-transparent sm:hidden" />
 
-        <div className="relative z-10 flex h-full flex-col justify-between p-5 sm:p-8 lg:p-10">
-          <div className="flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-glow/40 bg-canvas/75 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-cyan-glow backdrop-blur-sm">
+        <div className="relative z-10 flex flex-1 flex-col justify-between gap-6 p-4 sm:gap-8 sm:p-7 lg:p-10">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-glow/40 bg-canvas/80 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-cyan-glow backdrop-blur-sm sm:px-3 sm:py-1 sm:text-[11px] sm:tracking-[0.16em]">
               {current.eyebrow}
             </span>
-            <span className="rounded-full border border-gold-400/40 bg-canvas/75 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-gold-400 backdrop-blur-sm">
+            <span className="rounded-full border border-gold-400/40 bg-canvas/80 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-gold-400 backdrop-blur-sm sm:px-3 sm:py-1 sm:text-[11px]">
               {current.badge}
             </span>
           </div>
 
           <div className="max-w-xl">
-            <h2 className="font-display text-2xl font-black uppercase tracking-tight text-white sm:text-4xl">
+            <h2 className="font-display text-xl font-black uppercase leading-tight tracking-tight text-white sm:text-3xl lg:text-4xl">
               {current.title}
             </h2>
-            <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-muted sm:text-sm">{current.description}</p>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <p className="mt-1.5 text-xs leading-relaxed text-muted sm:mt-2 sm:line-clamp-2 sm:text-sm">
+              {current.description}
+            </p>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
               <Link
-                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-violet-600 px-5 text-xs font-extrabold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(112,77,255,0.55)] transition hover:bg-violet-500 sm:min-h-11 sm:px-6 sm:text-sm"
+                className="inline-flex min-h-10 items-center justify-center rounded-xl bg-violet-600 px-4 text-xs font-extrabold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(112,77,255,0.55)] transition hover:bg-violet-500 sm:min-h-11 sm:px-6 sm:text-sm"
                 href={ctaHref}
               >
                 {current.ctaLabel} &rarr;
               </Link>
 
-              <div aria-label="Banner slides" className="flex items-center gap-2" role="tablist">
-                {SLIDES.map((slide, index) => (
-                  <button
-                    aria-label={`Show slide ${index + 1}: ${slide.title}`}
-                    aria-selected={index === active}
-                    className={`h-2 rounded-full transition-all ${
-                      index === active ? "w-7 bg-cyan-glow" : "w-2 bg-white/30 hover:bg-white/60"
-                    }`}
-                    key={slide.id}
-                    onClick={() => setActive(index)}
-                    role="tab"
-                    type="button"
-                  />
-                ))}
+              <div className="flex items-center gap-3">
+                <div aria-label="Banner slides" className="flex items-center gap-2" role="tablist">
+                  {SLIDES.map((slide, index) => (
+                    <button
+                      aria-label={`Show slide ${index + 1}: ${slide.title}`}
+                      aria-selected={index === active}
+                      className={`h-2 rounded-full transition-all ${
+                        index === active ? "w-7 bg-cyan-glow" : "w-2 bg-white/30 hover:bg-white/60"
+                      }`}
+                      key={slide.id}
+                      onClick={() => setActive(index)}
+                      role="tab"
+                      type="button"
+                    />
+                  ))}
+                </div>
+                <button
+                  aria-label={paused ? "Play banner slides" : "Pause banner slides"}
+                  className="grid size-7 place-items-center rounded-full border border-white/20 bg-black/40 text-white/80 transition hover:border-cyan-glow/60 hover:text-white"
+                  onClick={() => setPaused((prev) => !prev)}
+                  type="button"
+                >
+                  {paused ? (
+                    <svg aria-hidden="true" className="size-3.5" fill="currentColor" viewBox="0 0 16 16">
+                      <path d="M4.5 3.25a.75.75 0 0 1 1.14-.64l7.25 4.5a.75.75 0 0 1 0 1.28l-7.25 4.5A.75.75 0 0 1 4.5 12.25v-9Z" />
+                    </svg>
+                  ) : (
+                    <svg aria-hidden="true" className="size-3.5" fill="currentColor" viewBox="0 0 16 16">
+                      <rect height="9.5" rx="1" width="3" x="4" y="3.25" />
+                      <rect height="9.5" rx="1" width="3" x="9" y="3.25" />
+                    </svg>
+                  )}
+                </button>
               </div>
             </div>
           </div>

@@ -26,7 +26,7 @@ export function WalletSummary({ initialBalance, isLoggedIn }: { initialBalance: 
   if (!isLoggedIn) {
     return (
       <div className="flex items-center gap-2 text-xs font-semibold text-muted">
-        <WalletIcon className="size-4" />
+        <WalletIcon className="size-4 text-violet-400" />
         <span>Sign in to view wallet</span>
       </div>
     );
@@ -34,15 +34,22 @@ export function WalletSummary({ initialBalance, isLoggedIn }: { initialBalance: 
 
   return (
     <Link
-      aria-label={`Wallet balance ${balance} tokens`}
-      className="relative inline-flex items-center rounded-full border border-violet-500/45 bg-elevated/90 py-1.5 pl-9 pr-3.5 text-sm font-extrabold text-white shadow-[0_0_16px_rgba(112,77,255,0.22)] transition hover:border-cyan-glow/60 hover:bg-elevated"
+      aria-label={`Wallet balance ${balance} tokens, tap to open wallet`}
+      className="group relative inline-flex items-center gap-1.5 rounded-full border border-gold-400/45 bg-gradient-to-r from-elevated via-surface to-violet-950/60 py-1 pl-9 pr-1.5 text-sm font-extrabold text-white shadow-[0_0_18px_rgba(254,185,45,0.2)] transition-all hover:border-cyan-glow/70 hover:shadow-[0_0_22px_rgba(73,255,253,0.28)]"
       href="/wallet"
     >
-      <span className="absolute left-1 grid size-7 place-items-center rounded-full bg-canvas/80 ring-1 ring-gold-400/50">
-        <TokenCoinIcon className="size-5" />
+      {/* Overlapping 3D gold token coin */}
+      <span className="absolute -left-1.5 grid size-9 place-items-center rounded-full drop-shadow-[0_2px_10px_rgba(254,185,45,0.55)] transition-transform duration-200 group-hover:scale-110">
+        <TokenCoinIcon className="size-8" />
       </span>
-      <span className="font-mono text-xs font-extrabold tracking-tight sm:text-sm">{balance}</span>
-      <span className="ml-1 text-[10px] font-bold uppercase tracking-wider text-violet-300">TKN</span>
+      <span className="font-mono text-xs font-extrabold tracking-tight text-white sm:text-sm">{balance}</span>
+      <span className="text-[10px] font-bold uppercase tracking-wider text-gold-400">TKN</span>
+      <span
+        aria-hidden="true"
+        className="ml-0.5 grid size-5 place-items-center rounded-full bg-violet-600 text-xs font-black text-white shadow-[0_0_10px_rgba(112,77,255,0.6)] transition-colors group-hover:bg-cyan-glow group-hover:text-canvas"
+      >
+        +
+      </span>
     </Link>
   );
 }

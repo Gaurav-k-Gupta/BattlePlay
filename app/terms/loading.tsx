@@ -1,3 +1,5 @@
+import { GamifiedLoader } from "@/components/gamified-loader";
+
 export default function TermsLoading() {
-  return <main className="mx-auto w-full max-w-3xl px-4 py-10 text-muted sm:px-6 lg:px-10">Loading terms…</main>;
+  return <GamifiedLoader label="Loading Arena Rules" subtitle="Retrieving BattlePlay terms and fair-play policy..." />;
 }

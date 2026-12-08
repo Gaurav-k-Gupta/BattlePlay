@@ -59,12 +59,12 @@ export function MyMatchesStrip({
               href={tile.href}
               key={tile.id}
             >
-              <article className="flex flex-col items-center justify-center rounded-2xl border border-line bg-surface p-3.5 text-center shadow-panel transition-all duration-200 group-hover:-translate-y-1 group-hover:border-violet-500/50 group-hover:bg-elevated sm:p-5">
-                <span className={`grid size-11 place-items-center rounded-xl border sm:size-12 ${tile.badgeClass}`}>
+              <article className="flex flex-col items-center justify-center rounded-2xl border border-line bg-surface p-2.5 text-center shadow-panel transition-all duration-200 group-hover:-translate-y-1 group-hover:border-violet-500/50 group-hover:bg-elevated sm:p-5">
+                <span className={`grid size-10 place-items-center rounded-xl border sm:size-12 ${tile.badgeClass}`}>
                   <Icon className="size-5 sm:size-6" />
                 </span>
-                <p className="mt-2.5 font-display text-sm font-bold text-white sm:text-base">{tile.label}</p>
-                <p className="mt-0.5 text-[11px] font-semibold text-muted">
+                <p className="mt-2 font-display text-xs font-bold text-white sm:mt-2.5 sm:text-base">{tile.label}</p>
+                <p className="mt-0.5 text-[10px] font-semibold text-muted sm:text-[11px]">
                   {isSignedIn ? `${tile.count} match${tile.count === 1 ? "" : "es"}` : "View tab"}
                 </p>
               </article>

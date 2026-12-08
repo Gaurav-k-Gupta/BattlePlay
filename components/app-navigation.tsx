@@ -28,26 +28,48 @@ function isActive(pathname: string, href: string) {
   return href === "/" ? pathname === "/" : pathname.startsWith(href);
 }
 
-export function AppNavigation({ variant, isAdmin = false }: { variant: "bottom" | "sidebar", isAdmin?: boolean }) {
+export function AppNavigation({ variant, isAdmin = false }: { variant: "bottom" | "sidebar"; isAdmin?: boolean }) {
   const pathname = usePathname();
   const items = isAdmin ? adminItems : regularItems;
 
   return (
-    <nav aria-label="Primary navigation" className={cn(variant === "bottom" ? "grid grid-cols-5" : "grid gap-2")}>
+    <nav aria-label="Primary navigation" className={cn(variant === "bottom" ? "grid grid-cols-5 gap-1" : "grid gap-2")}>
       {items.map((item) => {
         const Icon = item.icon;
         const active = isActive(pathname, item.href);
         const className = cn(
-          "relative flex items-center justify-center gap-1.5 rounded-xl text-muted transition",
-          variant === "bottom" ? "min-h-16 flex-col px-1 text-[10px] font-semibold" : "min-h-12 justify-start px-3 text-sm font-semibold",
-          active && "bg-violet-700/25 text-violet-400",
-          "hover:bg-elevated hover:text-white",
+          "group relative flex items-center justify-center rounded-xl text-muted transition-all duration-200",
+          variant === "bottom"
+            ? "min-h-16 flex-col gap-1 px-1 text-[10px] font-bold"
+            : "min-h-12 justify-start gap-3 px-3.5 text-sm font-bold",
+          active
+            ? "border border-violet-400/40 bg-gradient-to-r from-violet-600/30 via-violet-700/20 to-cyan-glow/10 text-white shadow-[0_0_18px_rgba(112,77,255,0.22)]"
+            : "border border-transparent hover:bg-elevated/90 hover:text-white",
         );
 
-        const content = <><Icon className={cn("size-5", active && "drop-shadow-[0_0_8px_rgb(148_116_255_/_0.7)]")} /><span>{item.label}</span>{active ? <span className={cn("absolute bg-violet-500", variant === "bottom" ? "top-0 h-0.5 w-8 rounded-full" : "left-0 h-7 w-0.5 rounded-r-full")} /> : null}</>;
+        const iconBadgeClass = cn(
+          "grid place-items-center rounded-lg transition-all duration-200",
+          variant === "bottom" ? "size-7" : "size-8",
+          active
+            ? "bg-violet-500/25 text-cyan-glow drop-shadow-[0_0_8px_rgba(73,255,253,0.65)]"
+            : "text-muted group-hover:scale-105 group-hover:text-violet-300",
+        );
 
         return (
-          <Link aria-current={active ? "page" : undefined} className={className} href={item.href} key={item.label}>{content}</Link>
+          <Link aria-current={active ? "page" : undefined} className={className} href={item.href} key={item.label}>
+            <span className={iconBadgeClass}>
+              <Icon className="size-5" />
+            </span>
+            <span className="truncate">{item.label}</span>
+            {active ? (
+              <span
+                className={cn(
+                  "absolute bg-gradient-to-r from-cyan-glow to-violet-400",
+                  variant === "bottom" ? "top-0 h-0.5 w-8 rounded-full" : "left-0 h-7 w-1 rounded-r-full",
+                )}
+              />
+            ) : null}
+          </Link>
         );
       })}
     </nav>

@@ -1,38 +1,52 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { BattlePlayLogo } from "@/components/battleplay-logo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed"; platform: string }>;
+}
+
+const emptySubscribe = () => () => {};
+
+function subscribeStandalone(callback: () => void) {
+  const mq = window.matchMedia("(display-mode: standalone)");
+  mq.addEventListener("change", callback);
+  return () => mq.removeEventListener("change", callback);
+}
+
+function getIsStandalone() {
+  const nav = window.navigator as Navigator & { standalone?: boolean };
+  return window.matchMedia("(display-mode: standalone)").matches || Boolean(nav.standalone);
+}
+
+function getIsIOS() {
+  const win = window as Window & { MSStream?: unknown };
+  return /iPad|iPhone|iPod/.test(window.navigator.userAgent) && !win.MSStream;
+}
+
 export function PwaInstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
-  const [isIOS, setIsIOS] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(true); // default to true so it doesn't flash before checking
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const isStandalone = useSyncExternalStore(subscribeStandalone, getIsStandalone, () => true);
+  const isIOS = useSyncExternalStore(emptySubscribe, getIsIOS, () => false);
 
   useEffect(() => {
-    // Check if already installed
-    const isPwa = window.matchMedia("(display-mode: standalone)").matches || (window.navigator as any).standalone;
-    setIsStandalone(!!isPwa);
+    if (isStandalone) return;
 
-    if (isPwa) return;
-
-    // Listen for standard PWA install prompt
-    const handleBeforeInstallPrompt = (e: any) => {
+    const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
     };
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
 
-    // Detect iOS for manual install instructions
-    const ua = window.navigator.userAgent;
-    const isIOSDevice = /iPad|iPhone|iPod/.test(ua) && !(window as any).MSStream;
-    setIsIOS(isIOSDevice);
-
     return () => {
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
     };
-  }, []);
+  }, [isStandalone]);
 
   const handleInstallClick = async () => {
     if (!deferredPrompt) return;
@@ -50,9 +64,7 @@ export function PwaInstallPrompt() {
   return (
     <Card className="mt-8 p-6 flex flex-col sm:flex-row items-center justify-between gap-6 border-violet-500/30 bg-violet-900/10" tone="elevated">
       <div className="flex items-center gap-4">
-        <div className="hidden sm:grid size-12 shrink-0 place-items-center rounded-xl bg-violet-600 font-display text-xl font-black text-white shadow-[0_0_15px_rgba(139,92,246,0.4)]">
-          B
-        </div>
+        <BattlePlayLogo className="hidden sm:block" size={48} />
         <div>
           <h3 className="font-display text-lg font-black text-white uppercase tracking-wide">Install BattlePlay</h3>
           <p className="text-sm text-muted mt-1">Get the native app experience on your device.</p>

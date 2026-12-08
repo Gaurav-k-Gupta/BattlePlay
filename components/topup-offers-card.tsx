@@ -54,7 +54,7 @@ export function TopupOffersCard({ isSignedIn }: { isSignedIn: boolean }) {
                 key={offer.payAmount}
               >
                 <article
-                  className={`relative flex h-full flex-col justify-between rounded-2xl border p-4 transition-all duration-300 group-hover:-translate-y-1.5 sm:p-5 ${
+                  className={`relative flex h-full flex-col justify-between rounded-2xl border p-3.5 transition-all duration-300 group-hover:-translate-y-1.5 sm:p-5 ${
                     offer.featured
                       ? "border-gold-400/60 bg-gradient-to-b from-ember-700/20 via-canvas/90 to-canvas shadow-[0_0_30px_rgba(254,185,45,0.16)] group-hover:border-gold-400"
                       : "border-white/10 bg-canvas/85 group-hover:border-violet-500/60 group-hover:shadow-[0_10px_28px_rgba(112,77,255,0.2)]"
@@ -73,15 +73,15 @@ export function TopupOffersCard({ isSignedIn }: { isSignedIn: boolean }) {
                     </span>
                   </div>
 
-                  <div className="mt-4">
+                  <div className="mt-3 sm:mt-4">
                     <div className="flex items-center gap-2">
-                      <TokenCoinIcon className="size-7 shrink-0 sm:size-8" />
-                      <p className="font-display text-2xl font-black tracking-tight text-white sm:text-3xl">
+                      <TokenCoinIcon className="size-6 shrink-0 sm:size-8" />
+                      <p className="font-display text-xl font-black tracking-tight text-white sm:text-3xl">
                         {offer.totalTokens}
-                        <span className="ml-1 text-xs font-bold text-violet-400 sm:text-sm">Tokens</span>
+                        <span className="ml-1 text-[11px] font-bold text-violet-400 sm:text-sm">Tokens</span>
                       </p>
                     </div>
-                    <p className="mt-2.5 inline-flex items-center gap-1 rounded-lg border border-green-500/25 bg-green-500/10 px-2 py-1 text-[11px] font-bold text-green-400">
+                    <p className="mt-2 inline-flex items-center gap-1 rounded-lg border border-green-500/25 bg-green-500/10 px-2 py-1 text-[10px] font-bold text-green-400 sm:mt-2.5 sm:text-[11px]">
                       +{offer.bonusAmount} Free ({offer.bonusPercent}% Extra)
                     </p>
                   </div>

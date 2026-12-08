@@ -1,3 +1,5 @@
-export default function ProfileStatsLoading() {
-  return <main className="mx-auto w-full max-w-3xl px-4 py-10 text-muted sm:px-6 lg:px-10">Loading stats…</main>;
+import { GamifiedLoader } from "@/components/gamified-loader";
+
+export default function StatsLoading() {
+  return <GamifiedLoader label="Computing Battle Stats" subtitle="Tallying placements, finishes, and win rate..." />;
 }

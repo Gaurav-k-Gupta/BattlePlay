@@ -26,7 +26,7 @@ export function GameModesGrid({ counts }: { counts: Record<string, number> }) {
                 <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-canvas/95 via-canvas/25 to-transparent" />
 
                 {mode.key === "FREE" ? (
-                  <span className="absolute right-2.5 top-2.5 rounded-full border border-gold-400/50 bg-canvas/80 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-gold-400 backdrop-blur-sm">
+                  <span className="absolute right-2 top-2 rounded-full border border-gold-400/50 bg-canvas/80 px-2 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-gold-400 backdrop-blur-sm sm:right-2.5 sm:top-2.5 sm:px-2.5 sm:text-[10px]">
                     3x Daily · Free
                   </span>
                 ) : null}
